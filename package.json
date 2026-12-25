@@ -1,0 +1,1 @@
+{"name":"agvgod-central","version":"1.0.0","type":"module","private":true,"engines":{"node":">=22.13"},"scripts":{"start":"node --env-file-if-exists=.env server.mjs","test":"node --test"},"optionalDependencies":{"firebase-admin":"^13.0.0"}}
