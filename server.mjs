@@ -1,5 +1,19 @@
 import { createStore } from "./store.mjs";
 
+function parseFirebaseWebConfig() {
+  const raw = String(process.env.FIREBASE_WEB_CONFIG || "").trim();
+  try { return JSON.parse(raw); } catch {}
+  const source = raw.replace(/^\\s*(?:const|let|var)\\s+firebaseConfig\\s*=\\s*/, "").replace(/;\\s*$/, "").trim();
+  const match = source.match(/^\\{([\\s\\S]*)\\}$/);
+  if (!match) throw new Error("FIREBASE_WEB_CONFIG must contain a Firebase config object.");
+  const result = {};
+  const pair = /([\\w$]+|"[^"]+"|'[^']+')\\s*:\\s*("[^"]*"|'[^']*')\\s*,?/g;
+  let item;
+  while ((item = pair.exec(match[1]))) result[item[1].replace(/^['"]|['"]$/g, "")] = item[2].slice(1, -1);
+  if (!result.apiKey || !result.authDomain || !result.projectId || !result.appId) throw new Error("FIREBASE_WEB_CONFIG is incomplete.");
+  return result;
+}
+
 const json = (res, status, body) => {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -37,7 +51,7 @@ export async function makeServer({ mode = process.env.APP_MODE || "production", 
       if (path === "config") {
         let firebase = null;
         if (mode === "production") {
-          try { firebase = JSON.parse(process.env.FIREBASE_WEB_CONFIG || "null"); }
+          try { firebase = parseFirebaseWebConfig(); }
           catch { return json(res, 503, { error: "FIREBASE_WEB_CONFIG is not valid JSON." }); }
           if (!firebase) return json(res, 503, { error: "FIREBASE_WEB_CONFIG is missing in Vercel Production environment." });
         }
