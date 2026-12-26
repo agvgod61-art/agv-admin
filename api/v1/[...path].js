@@ -1,2 +1,2 @@
-import handler from "../../[...route].mjs";
+import handler from "../[...route].mjs";
 export default handler;
